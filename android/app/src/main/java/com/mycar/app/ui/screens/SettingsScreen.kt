@@ -1,11 +1,16 @@
 package com.mycar.app.ui.screens
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,16 +23,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.mycar.app.ui.components.AppShapes
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.mycar.app.data.backup.BackupSerializer
 import com.mycar.app.data.backup.RestoreResult
 import com.mycar.app.data.backup.ValidationResult
 import com.mycar.app.ui.components.AppDialog
+import com.mycar.app.data.util.AppNotificationFrequency
+import com.mycar.app.data.util.AppReminderScheduler
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onClearAllData: () -> Unit,
@@ -45,6 +56,36 @@ fun SettingsScreen(
     var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
+    var notificationFrequency by remember { mutableStateOf(AppReminderScheduler.getFrequency(context)) }
+    var notificationMenuExpanded by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        feedbackMessage = if (granted) {
+            "اعلان‌های یادآوری فعال شد."
+        } else {
+            "مجوز اعلان داده نشد؛ می‌توانید آن را از تنظیمات گوشی فعال کنید."
+        }
+    }
+
+    fun updateNotificationFrequency(frequency: AppNotificationFrequency) {
+        notificationFrequency = frequency
+        AppReminderScheduler.schedule(context, frequency)
+        if (
+            frequency != AppNotificationFrequency.DISABLED &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            feedbackMessage = if (frequency == AppNotificationFrequency.DISABLED) {
+                "اعلان‌های یادآوری غیرفعال شد."
+            } else {
+                "دوره اعلان با موفقیت ذخیره شد."
+            }
+        }
+    }
 
     // SAF Document Creator for export
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -132,7 +173,80 @@ fun SettingsScreen(
                 )
             }
 
-            // Section 1: Backup and Restore (پشتیبان‌گیری و بازیابی)
+            // Section 1: Notification frequency
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppShapes.Card,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Notifications,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "اعلان‌های یادآوری",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = "برنامه در دوره انتخاب‌شده، سرویس‌ها و موارد نزدیک به موعد را روی گوشی اطلاع می‌دهد.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ExposedDropdownMenuBox(
+                            expanded = notificationMenuExpanded,
+                            onExpandedChange = { notificationMenuExpanded = !notificationMenuExpanded }
+                        ) {
+                            OutlinedTextField(
+                                value = notificationFrequency.titlePersian,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("دوره اعلان") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(notificationMenuExpanded) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(),
+                                colors = OutlinedTextFieldDefaults.colors()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = notificationMenuExpanded,
+                                onDismissRequest = { notificationMenuExpanded = false }
+                            ) {
+                                AppNotificationFrequency.entries.forEach { frequency ->
+                                    DropdownMenuItem(
+                                        text = { Text(frequency.titlePersian) },
+                                        onClick = {
+                                            notificationMenuExpanded = false
+                                            updateNotificationFrequency(frequency)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            Text(
+                                text = "برای نمایش اعلان‌ها، مجوز اعلان گوشی را تأیید کنید.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Section 2: Backup and Restore (پشتیبان‌گیری و بازیابی)
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -246,7 +360,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Section 2: About (developer name and app version only)
+            // Section 3: About
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -286,11 +400,42 @@ fun SettingsScreen(
                             Text("نسخه:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(APP_VERSION, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
+                        Divider(color = MaterialTheme.colorScheme.outline)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, "https://github.com/omdkrm/Mycar".toUri())
+                                    )
+                                }
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("گیت‌هاب پروژه:", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "github.com/omdkrm/Mycar",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    textDecoration = TextDecoration.Underline,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Default.OpenInNew,
+                                    contentDescription = "باز کردن گیت‌هاب پروژه",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Section 3: Data Management / Clear
+            // Section 4: Data Management / Clear
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
