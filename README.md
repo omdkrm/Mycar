@@ -71,7 +71,3 @@ android/app/build/outputs/apk/debug/app-debug.apk
 ## مشارکت
 
 پیشنهادها و گزارش خطا را از طریق بخش [Issues](https://github.com/omdkrm/Mycar/issues) ثبت کنید.
-
-## سازنده
-
-امید کرمیار
