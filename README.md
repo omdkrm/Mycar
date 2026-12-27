@@ -1,20 +1,77 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# My Car
 
-# Run and deploy your AI Studio app
+اپلیکیشن فارسی مدیریت خودرو برای ثبت سوابق نگهداری، سوخت‌گیری، هزینه‌ها و یادآوری سرویس‌های دوره‌ای.
 
-This contains everything you need to run your app locally.
+نسخه فعلی: **1.0**
 
-View your app in AI Studio: https://ai.studio/apps/2e9bd24a-40a8-4741-a338-8e53fcad95b5
+## امکانات
 
-## Run Locally
+- مدیریت چند خودرو و ثبت مشخصات، کارکرد و پلاک
+- ثبت، ویرایش و حذف سوابق سرویس، تعمیر و تعویض قطعه
+- کاتالوگ داخلی خدمات و قطعات
+- ثبت سوخت‌گیری و محاسبه مصرف میانگین سوخت
+- نمایش میانگین مصرف سوخت با یک رقم اعشار
+- گزارش هزینه‌های سرویس، قطعات و سوخت
+- محاسبهٔ مسافت پیموده‌شده و شاخص‌های اقتصادی خودرو
+- یادآوری سرویس‌ها بر پایهٔ زمان، کارکرد یا هر دو
+- اعلان روی گوشی برای سرویس‌های نزدیک موعد یا عقب‌افتاده
+- انتخاب دورهٔ اعلان: روزانه، هفتگی، هر ۱۵ روز یک‌بار یا غیرفعال
+- پشتیبان‌گیری و بازیابی داده‌ها با فایل JSON
+- پشتیبانی از تاریخ شمسی، تومان، کیلومتر، رابط راست‌به‌چپ و فونت Vazirmatn
+- ذخیره‌سازی آفلاین داده‌ها روی دستگاه
 
-**Prerequisites:**  Node.js
+## دریافت نسخه Android
 
+پس از انتشار نسخهٔ پایدار، فایل APK از بخش [Releases](https://github.com/omdkrm/Mycar/releases) قابل دریافت است.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+> برای نمایش اعلان‌ها در Android 13 و نسخه‌های جدیدتر، مجوز اعلان را هنگام درخواست برنامه تأیید کنید.
+
+## فناوری‌ها
+
+### Android
+
+- Kotlin
+- Jetpack Compose و Material 3
+- Room Database
+- Kotlin Coroutines
+- WorkManager برای بررسی دوره‌ای یادآوری‌ها
+- Navigation Compose
+
+شناسهٔ برنامه Android: `com.mycar.app`
+
+### نسخه وب
+
+- React
+- TypeScript
+- Vite
+
+## اجرای پروژه Android
+
+پیش‌نیازها:
+
+- JDK 17
+- Android SDK با Platform 34
+- Android Studio یا Gradle Wrapper پروژه
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+فایل آزمایشی خروجی در مسیر زیر ایجاد می‌شود:
+
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+## انتشار نسخهٔ 1.0
+
+برای انتشار عمومی، فقط APK یا AAB امضاشدهٔ Release استفاده شود. فایل Debug برای آزمایش شخصی است و نباید در فروشگاه‌ها منتشر شود.
+
+## مشارکت
+
+پیشنهادها و گزارش خطا را از طریق بخش [Issues](https://github.com/omdkrm/Mycar/issues) ثبت کنید.
+
+## سازنده
+
+امید کرمیار
