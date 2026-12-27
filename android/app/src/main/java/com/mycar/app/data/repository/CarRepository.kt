@@ -49,6 +49,8 @@ class CarRepository(private val database: AppDatabase) {
 
     val allVehicles: Flow<List<Vehicle>> = vehicleDao.getAllVehicles()
 
+    suspend fun getAllVehiclesList(): List<Vehicle> = vehicleDao.getAllVehiclesList()
+
     fun getServices(vehicleId: String): Flow<List<ServiceRecord>> =
         serviceDao.getServicesForVehicle(vehicleId)
 
